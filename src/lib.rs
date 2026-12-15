@@ -664,7 +664,7 @@ mod tests {
 
     #[test]
     fn a_file_on_telegram_is_downloaded_and_one_on_a_local_server_copied() {
-        let directory = std::env::temp_dir().join(format!("kuriero-{}", std::process::id()));
+        let directory = std::env::temp_dir().join(format!("telegrafo-{}", std::process::id()));
         fs::create_dir_all(&directory).expect("a directory");
         let (base, served) = server(&[(200, "the photo")]);
         let client = Client::new(&base, "123:secret");

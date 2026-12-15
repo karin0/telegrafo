@@ -1,6 +1,6 @@
-# Kuriero
+# Telegrafo
 
-A blocking client for the Telegram Bot API. Kuriero is Esperanto for courier.
+A blocking client for the Telegram Bot API. Telegrafo is Esperanto for telegraph.
 
 `Client::send` posts one of the crate's method bodies as JSON and reads the result as
 the type the method names. `Client::request` takes any body ureq can send, such as a
