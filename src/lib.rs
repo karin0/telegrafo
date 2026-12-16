@@ -292,6 +292,14 @@ pub struct ForumTopic {
     pub id: i64,
 }
 
+/// A sticker, read as the emoji it stands for and, for a custom emoji, the id that a
+/// topic icon names.
+#[derive(Debug, Deserialize)]
+pub struct Sticker {
+    pub emoji: Option<String>,
+    pub custom_emoji_id: Option<String>,
+}
+
 /// One update of a poll. A message or a press that does not read as the types below is
 /// logged and left out, so the update still moves the poll past it.
 #[derive(Debug, Deserialize)]

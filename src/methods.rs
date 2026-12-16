@@ -5,7 +5,7 @@ use std::ops::Not;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::{Chat, File, ForumTopic, Keyboard, Sent, User};
+use crate::{Chat, File, ForumTopic, Keyboard, Sent, Sticker, User};
 
 /// A body [`crate::Client::send`] posts as JSON to the method `NAME`.
 pub trait Method: Serialize {
@@ -33,6 +33,12 @@ method!(SetMessageReaction<'_>, "setMessageReaction", bool);
 method!(AnswerCallbackQuery<'_>, "answerCallbackQuery", bool);
 method!(SendChatAction, "sendChatAction", bool);
 method!(CreateForumTopic<'_>, "createForumTopic", ForumTopic);
+method!(EditForumTopic<'_>, "editForumTopic", bool);
+method!(
+    GetForumTopicIconStickers,
+    "getForumTopicIconStickers",
+    Vec<Sticker>
+);
 method!(GetFile<'_>, "getFile", File);
 
 #[derive(Serialize)]
@@ -149,6 +155,18 @@ pub struct CreateForumTopic<'a> {
     pub chat_id: i64,
     pub name: &'a str,
 }
+
+/// Sets the icon of a topic to a custom emoji that [`GetForumTopicIconStickers`] lists,
+/// or back to the default where the id is empty.
+#[derive(Serialize)]
+pub struct EditForumTopic<'a> {
+    pub chat_id: i64,
+    pub message_thread_id: i64,
+    pub icon_custom_emoji_id: &'a str,
+}
+
+#[derive(Serialize)]
+pub struct GetForumTopicIconStickers;
 
 #[derive(Serialize)]
 pub struct GetFile<'a> {
