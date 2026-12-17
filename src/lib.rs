@@ -347,6 +347,10 @@ pub struct Message {
     #[serde(default)]
     pub photo: Vec<PhotoSize>,
     pub document: Option<Document>,
+    pub video: Option<Video>,
+    pub audio: Option<Audio>,
+    pub voice: Option<Voice>,
+    pub video_note: Option<VideoNote>,
     /// What every message of an album carries, since Telegram delivers each of its
     /// files as a message of its own.
     pub media_group_id: Option<String>,
@@ -398,18 +402,55 @@ pub struct User {
 
 /// One size of a photo. `file_id` names its file to the bot that received it, and
 /// `file_unique_id` stays the same for every bot and every time the file is sent.
+/// `file_size` counts bytes.
 #[derive(Debug, Serialize, Deserialize)]
 pub struct PhotoSize {
     pub file_id: String,
     pub file_unique_id: String,
+    pub file_size: Option<u64>,
 }
 
-/// A file sent as a file, under the name its sender gave it.
+/// A file sent as a file, under the name its sender gave it. A message with an
+/// animation carries it here as well.
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Document {
     pub file_id: String,
     pub file_unique_id: String,
     pub file_name: Option<String>,
+    pub file_size: Option<u64>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Video {
+    pub file_id: String,
+    pub file_unique_id: String,
+    pub file_name: Option<String>,
+    pub file_size: Option<u64>,
+}
+
+/// Music, which a client shows with a player. A recording made in the chat is a
+/// [`Voice`].
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Audio {
+    pub file_id: String,
+    pub file_unique_id: String,
+    pub file_name: Option<String>,
+    pub file_size: Option<u64>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Voice {
+    pub file_id: String,
+    pub file_unique_id: String,
+    pub file_size: Option<u64>,
+}
+
+/// A round video recorded in the chat.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct VideoNote {
+    pub file_id: String,
+    pub file_unique_id: String,
+    pub file_size: Option<u64>,
 }
 
 /// What `getFile` gives for downloading a file with [`Client::download`].
@@ -521,6 +562,31 @@ mod tests {
             Some(77)
         );
         assert_eq!(message(json!({"message_thread_id": 5})).topic(), None);
+    }
+
+    #[test]
+    fn a_message_carries_each_kind_of_file_with_its_size() {
+        let message: Message = serde_json::from_value(json!({
+            "message_id": 1, "date": 0, "chat": {"id": 7},
+            "photo": [{"file_id": "p", "file_unique_id": "P", "file_size": 1}],
+            "document": {"file_id": "d", "file_unique_id": "D", "file_name": "a.pdf", "file_size": 2},
+            "video": {"file_id": "v", "file_unique_id": "V", "file_name": "a.mp4", "file_size": 3_000_000_000_u64},
+            "audio": {"file_id": "a", "file_unique_id": "A", "file_size": 4},
+            "voice": {"file_id": "o", "file_unique_id": "O", "file_size": 5},
+            "video_note": {"file_id": "n", "file_unique_id": "N"},
+        }))
+        .expect("a message");
+        assert_eq!(message.photo[0].file_size, Some(1));
+        assert_eq!(message.document.expect("a document").file_size, Some(2));
+        let video = message.video.expect("a video");
+        assert_eq!(
+            (video.file_name.as_deref(), video.file_size),
+            (Some("a.mp4"), Some(3_000_000_000))
+        );
+        let audio = message.audio.expect("an audio");
+        assert_eq!((audio.file_name, audio.file_size), (None, Some(4)));
+        assert_eq!(message.voice.expect("a voice").file_unique_id, "O");
+        assert_eq!(message.video_note.expect("a video note").file_size, None);
     }
 
     #[test]
