@@ -351,6 +351,8 @@ pub struct Message {
     pub audio: Option<Audio>,
     pub voice: Option<Voice>,
     pub video_note: Option<VideoNote>,
+    #[serde(rename = "forward_origin")]
+    pub origin: Option<Origin>,
     /// What every message of an album carries, since Telegram delivers each of its
     /// files as a message of its own.
     pub media_group_id: Option<String>,
@@ -451,6 +453,14 @@ pub struct VideoNote {
     pub file_id: String,
     pub file_unique_id: String,
     pub file_size: Option<u64>,
+}
+
+/// The message that a forwarded message repeats.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Origin {
+    /// When that message was sent, while `date` of the forwarded message is the time
+    /// of the forwarding.
+    pub date: i64,
 }
 
 /// What `getFile` gives for downloading a file with [`Client::download`].
@@ -587,6 +597,19 @@ mod tests {
         assert_eq!((audio.file_name, audio.file_size), (None, Some(4)));
         assert_eq!(message.voice.expect("a voice").file_unique_id, "O");
         assert_eq!(message.video_note.expect("a video note").file_size, None);
+    }
+
+    #[test]
+    fn a_forwarded_message_carries_the_time_its_original_was_sent() {
+        let message = |origin: Value| -> Message {
+            serde_json::from_value(json!({
+                "message_id": 1, "date": 900, "chat": {"id": 7}, "forward_origin": origin,
+            }))
+            .expect("a message")
+        };
+        let forwarded = message(json!({"type": "hidden_user", "date": 100}));
+        assert_eq!(forwarded.origin.expect("an origin").date, 100);
+        assert!(message(Value::Null).origin.is_none());
     }
 
     #[test]
