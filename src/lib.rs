@@ -465,6 +465,34 @@ pub struct Origin {
     /// When that message was sent, while `date` of the forwarded message is the time
     /// of the forwarding.
     pub date: i64,
+    #[serde(flatten)]
+    pub sender: Sender,
+}
+
+/// Who sent the message that a forwarded message repeats.
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Sender {
+    User {
+        #[serde(rename = "sender_user")]
+        user: User,
+    },
+    /// A user who hides their account from forwards, so only the name they showed is
+    /// known.
+    HiddenUser {
+        #[serde(rename = "sender_user_name")]
+        name: String,
+    },
+    /// A group, for a message sent on behalf of the group itself.
+    Chat {
+        #[serde(rename = "sender_chat")]
+        chat: Chat,
+    },
+    /// A channel, whose own numbering gives `message_id`.
+    Channel { chat: Chat, message_id: i64 },
+    /// A kind of sender newer than this crate, which keeps the message readable.
+    #[serde(other)]
+    Other,
 }
 
 /// What `getFile` gives for downloading a file with [`Client::download`].
@@ -613,9 +641,46 @@ mod tests {
             }))
             .expect("a message")
         };
-        let forwarded = message(json!({"type": "hidden_user", "date": 100}));
+        let forwarded =
+            message(json!({"type": "hidden_user", "date": 100, "sender_user_name": "A"}));
         assert_eq!(forwarded.origin.expect("an origin").date, 100);
         assert!(message(Value::Null).origin.is_none());
+    }
+
+    #[test]
+    fn a_forwarded_message_names_its_sender_of_each_kind() {
+        let sender = |origin: Value| -> Sender {
+            let origin: Origin = serde_json::from_value(origin).expect("an origin");
+            assert_eq!(origin.date, 100);
+            origin.sender
+        };
+        let user = sender(json!({
+            "type": "user", "date": 100, "sender_user": {"id": 5, "first_name": "A"},
+        }));
+        assert!(
+            matches!(&user, Sender::User { user } if user.id == 5),
+            "{user:?}"
+        );
+        let hidden = sender(json!({"type": "hidden_user", "date": 100, "sender_user_name": "B"}));
+        assert!(
+            matches!(&hidden, Sender::HiddenUser { name } if name == "B"),
+            "{hidden:?}"
+        );
+        let group = sender(json!({"type": "chat", "date": 100, "sender_chat": {"id": -6}}));
+        assert!(
+            matches!(&group, Sender::Chat { chat } if chat.id == -6),
+            "{group:?}"
+        );
+        let channel = sender(json!({
+            "type": "channel", "date": 100, "chat": {"id": -1007}, "message_id": 8,
+            "author_signature": "C",
+        }));
+        assert!(
+            matches!(&channel, Sender::Channel { chat, message_id: 8 } if chat.id == -1007),
+            "{channel:?}"
+        );
+        let newer = sender(json!({"type": "bot", "date": 100, "sender_bot": {"id": 9}}));
+        assert!(matches!(&newer, Sender::Other), "{newer:?}");
     }
 
     #[test]
