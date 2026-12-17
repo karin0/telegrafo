@@ -292,10 +292,13 @@ pub struct ForumTopic {
     pub id: i64,
 }
 
-/// A sticker, read as the emoji it stands for and, for a custom emoji, the id that a
+/// A sticker: its file, the emoji it stands for and, for a custom emoji, the id that a
 /// topic icon names.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Sticker {
+    pub file_id: String,
+    pub file_unique_id: String,
+    pub file_size: Option<u64>,
     pub emoji: Option<String>,
     pub custom_emoji_id: Option<String>,
 }
@@ -351,6 +354,7 @@ pub struct Message {
     pub audio: Option<Audio>,
     pub voice: Option<Voice>,
     pub video_note: Option<VideoNote>,
+    pub sticker: Option<Sticker>,
     #[serde(rename = "forward_origin")]
     pub origin: Option<Origin>,
     /// What every message of an album carries, since Telegram delivers each of its
@@ -584,6 +588,7 @@ mod tests {
             "audio": {"file_id": "a", "file_unique_id": "A", "file_size": 4},
             "voice": {"file_id": "o", "file_unique_id": "O", "file_size": 5},
             "video_note": {"file_id": "n", "file_unique_id": "N"},
+            "sticker": {"file_id": "s", "file_unique_id": "S", "file_size": 6, "emoji": "😀"},
         }))
         .expect("a message");
         assert_eq!(message.photo[0].file_size, Some(1));
@@ -597,6 +602,7 @@ mod tests {
         assert_eq!((audio.file_name, audio.file_size), (None, Some(4)));
         assert_eq!(message.voice.expect("a voice").file_unique_id, "O");
         assert_eq!(message.video_note.expect("a video note").file_size, None);
+        assert_eq!(message.sticker.expect("a sticker").file_size, Some(6));
     }
 
     #[test]
